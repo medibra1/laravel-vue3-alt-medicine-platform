@@ -13,6 +13,7 @@ return [
     'delete_payments_first' => 'Remove this invoice\'s payments first.',
     'session_on' => 'Session of :date',
     'remote_session_on' => 'Remote session of :date',
+    'session_already_billed' => 'One of the sessions is already on another invoice. Close and reopen the invoice to refresh.',
     'session_in_person' => 'In-person session',
     'session_remote' => 'Remote session',
     'sessions' => 'Sessions',

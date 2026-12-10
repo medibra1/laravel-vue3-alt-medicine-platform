@@ -11,6 +11,11 @@ use Illuminate\Support\Str;
 /**
  * Sessions of a patient not yet on any non-cancelled invoice, each with
  * the invoice lines the center's price list suggests for it.
+ *
+ * Every line of a session — the session itself and the products used
+ * during it — carries treatment_session_id: a session counts as billed as
+ * soon as any of its lines is on an invoice, so its products are never
+ * suggested twice.
  */
 class BillableSessionsResolver
 {
@@ -78,7 +83,7 @@ class BillableSessionsResolver
                                 'label' => (string) $category->label,
                                 'quantity' => 1,
                                 'unit_price' => $price,
-                                'treatment_session_id' => null,
+                                'treatment_session_id' => $session->id,
                                 'care_item_id' => null,
                                 'care_category_id' => $category->id,
                             ];
@@ -93,7 +98,7 @@ class BillableSessionsResolver
                             'label' => (string) $careItem->label,
                             'quantity' => 1,
                             'unit_price' => (float) $prices[$careItem->id],
-                            'treatment_session_id' => null,
+                            'treatment_session_id' => $session->id,
                             'care_item_id' => $careItem->id,
                             'care_category_id' => null,
                         ];
