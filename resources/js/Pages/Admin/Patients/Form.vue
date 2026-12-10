@@ -208,7 +208,7 @@ const props = defineProps<{
     measurementTypes?: MeasurementTypeOption[];
     can_update: boolean;
     sessionDefaults?: { duration_minutes: number | null; modality: string } | null;
-    documents?: PatientDocuments;
+    documents?: PatientDocuments | null;
     consents?: Consent[];
     consentTemplates?: ConsentTemplate[];
     nextAppointment?: NextAppointment | null;
@@ -338,12 +338,15 @@ const effectivePatientId = computed(() => props.patient?.id ?? serverId.value);
 
 const { t } = useI18n();
 const hasBilling = computed(() => usePage().props.auth.modules.includes('billing'));
+const hasDocuments = computed(() => usePage().props.auth.modules.includes('documents'));
+const hasConsents = computed(() => usePage().props.auth.modules.includes('consents'));
+const hasMeasurements = computed(() => usePage().props.auth.modules.includes('measurements'));
 
 const tabs = computed<AppTabItem[]>(() => [
     { title: t('patients.tabs.informations'), value: 'informations' },
     { title: t('patients.tabs.ongoing'), value: 'ongoing' },
-    { title: t('patients.tabs.documents'), value: 'documents' },
-    { title: t('patients.tabs.consent'), value: 'consent' },
+    ...(hasDocuments.value ? [{ title: t('patients.tabs.documents'), value: 'documents' }] : []),
+    ...(hasConsents.value ? [{ title: t('patients.tabs.consent'), value: 'consent' }] : []),
     ...(hasBilling.value ? [{ title: t('billing.tab'), value: 'billing' }] : []),
     { title: t('patients.tabs.history'), value: 'history' },
 ]);
@@ -786,6 +789,7 @@ function onStatusChipClick() {
             :treatment-diseases="treatmentDiseasesFor(sessionTreatmentId)"
             :care-categories="careCategories ?? []"
             :measurement-types="measurementTypes ?? []"
+            :show-measurements="hasMeasurements"
             :latest-known-outcomes="latestKnownOutcomesFor(sessionTreatmentId)"
             :medical-documents="editingSession ? medicalDocumentsForSession(editingSession.id) : []"
             @saved="reloadPatient"

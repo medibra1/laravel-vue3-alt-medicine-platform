@@ -7,7 +7,18 @@ export interface User {
     email_verified_at?: string;
 }
 
-export type AppModule = 'patients' | 'treatments' | 'scheduling' | 'practitioners' | 'billing';
+export type AppModule =
+    | 'patients'
+    | 'documents'
+    | 'consents'
+    | 'treatments'
+    | 'measurements'
+    | 'scheduling'
+    | 'reminders'
+    | 'practitioners'
+    | 'billing'
+    | 'accounting'
+    | 'imports';
 
 export interface AuthProps {
     user: User;

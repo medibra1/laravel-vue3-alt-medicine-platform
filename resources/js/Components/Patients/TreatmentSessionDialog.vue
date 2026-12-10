@@ -116,8 +116,10 @@ const props = withDefaults(
          * Documents tab, the single place that owns document management.
          */
         medicalDocuments?: MedicalDocument[];
+        /** False when the measurements module is off: the tab is hidden. */
+        showMeasurements?: boolean;
     }>(),
-    { appointmentId: null, lastKnownOutcomes: () => ({}), medicalDocuments: () => [] },
+    { appointmentId: null, lastKnownOutcomes: () => ({}), medicalDocuments: () => [], showMeasurements: true },
 );
 
 const emit = defineEmits<{ 'update:visible': [value: boolean]; saved: [] }>();
@@ -136,11 +138,11 @@ const emit = defineEmits<{ 'update:visible': [value: boolean]; saved: [] }>();
 // "as it was at the start" — how a session-level entry point should really
 // fit in is still to be worked out. Add { title: tr('ui.documents'), value:
 // 'documents' } back to re-enable once that's settled.
-const sessionTabs: AppTabItem[] = [
+const sessionTabs = computed<AppTabItem[]>(() => [
     { title: tr('ui.soins'), value: 'care' },
     { title: tr('ui.suiviDesMaladies'), value: 'diseases' },
-    { title: tr('ui.mesures'), value: 'measurements' },
-];
+    ...(props.showMeasurements ? [{ title: tr('ui.mesures'), value: 'measurements' }] : []),
+]);
 const activeSessionTab = ref<string>('care');
 
 const form = reactive({

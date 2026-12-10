@@ -1,7 +1,7 @@
 export default {
     fr: {
         restrictCenterHint: 'S\'applique à ce centre uniquement : les autres centres de ce praticien ne changent pas. Sans limitation, il utilise tous les modules du centre.',
-        manageModules: 'Modules', pricingMode: 'Tarification', toggleMenu: 'Réduire ou déployer le menu',
+        manageModules: 'Accès', accessFor: 'Accès de {name}', importDirect: 'Importer sans validation', importDirectHint: 'Ses imports de données sont intégrés directement, sans attendre votre validation. Sur ce centre uniquement.', pricingMode: 'Tarification', toggleMenu: 'Réduire ou déployer le menu',
         title: 'Utilisateurs', new: 'Nouvel utilisateur', edit: 'Modifier l\'utilisateur', searchLabel: 'Rechercher (nom, email)',
         role: 'Rôle', managedCenters: 'Centres gérés', chooseCenters: 'Choisir un ou plusieurs centres',
         creationMode: 'Mode de création', modeInvite: 'Envoyer une invitation par email', modeDirect: 'Définir un mot de passe directement',
@@ -12,7 +12,7 @@ export default {
     },
     en: {
         restrictCenterHint: 'Applies to this center only: the practitioner\'s other centers are unchanged. Without a restriction, they use every module of the center.',
-        manageModules: 'Modules', pricingMode: 'Pricing', toggleMenu: 'Collapse or expand the menu',
+        manageModules: 'Access', accessFor: 'Access of {name}', importDirect: 'Import without approval', importDirectHint: 'Their data imports go straight in, without waiting for your approval. On this center only.', pricingMode: 'Pricing', toggleMenu: 'Collapse or expand the menu',
         title: 'Users', new: 'New user', edit: 'Edit user', searchLabel: 'Search (name, email)',
         role: 'Role', managedCenters: 'Managed centers', chooseCenters: 'Choose one or more centers',
         creationMode: 'Creation mode', modeInvite: 'Send an email invitation', modeDirect: 'Set a password directly',
@@ -23,7 +23,7 @@ export default {
     },
     ar: {
         restrictCenterHint: 'ينطبق على هذا المركز فقط: المراكز الأخرى لهذا المعالج لا تتغيّر. دون تقييد، يستخدم كل وحدات المركز.',
-        manageModules: 'الوحدات', pricingMode: 'التسعير', toggleMenu: 'طيّ أو توسيع القائمة',
+        manageModules: 'الصلاحيات', accessFor: 'صلاحيات {name}', importDirect: 'الاستيراد دون مصادقة', importDirectHint: 'تُدمج استيراداته للبيانات مباشرة دون انتظار مصادقتك. على هذا المركز فقط.', pricingMode: 'التسعير', toggleMenu: 'طيّ أو توسيع القائمة',
         title: 'المستخدمون', new: 'مستخدم جديد', edit: 'تعديل المستخدم', searchLabel: 'بحث (الاسم، البريد)',
         role: 'الدور', managedCenters: 'المراكز المُدارة', chooseCenters: 'اختر مركزاً أو أكثر',
         creationMode: 'طريقة الإنشاء', modeInvite: 'إرسال دعوة بالبريد الإلكتروني', modeDirect: 'تحديد كلمة مرور مباشرة',

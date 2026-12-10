@@ -2,6 +2,7 @@
 
 use App\Domains\Auth\Models\User;
 use App\Domains\Core\Models\Center;
+use App\Domains\Core\Support\Modules;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Practitioners\Models\Practitioner;
 use App\Domains\Scheduling\Models\Appointment;
@@ -108,4 +109,24 @@ test('a failing notification leaves reminder_sent_at null and does not stop the 
 
     expect($failing->fresh()->reminder_sent_at)->toBeNull()
         ->and($ok->fresh()->reminder_sent_at)->not->toBeNull();
+});
+
+test('no reminder for a center without the reminders module, nor when it is off for the app', function () {
+    Notification::fake();
+    $appointment = ($this->makeAppointment)();
+
+    $this->center->update(['modules' => ['patients', 'scheduling']]);
+    $this->artisan('appointments:send-reminders')->assertSuccessful();
+    Notification::assertNothingSent();
+    expect($appointment->fresh()->reminder_sent_at)->toBeNull();
+
+    $this->center->update(['modules' => null]);
+    Modules::setGloballyEnabled(array_diff(Modules::all(), ['reminders']));
+    $this->artisan('appointments:send-reminders')->assertSuccessful();
+    Notification::assertNothingSent();
+
+    // Switched back on: the appointment not yet past is still reminded.
+    Modules::setGloballyEnabled(Modules::all());
+    $this->artisan('appointments:send-reminders')->assertSuccessful();
+    expect($appointment->fresh()->reminder_sent_at)->not->toBeNull();
 });

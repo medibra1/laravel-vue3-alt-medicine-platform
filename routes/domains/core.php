@@ -1,5 +1,6 @@
 <?php
 
+use App\Domains\Core\Http\Controllers\Admin\AppModulesController;
 use App\Domains\Core\Http\Controllers\Admin\CenterClosureController;
 use App\Domains\Core\Http\Controllers\Admin\CenterController;
 use App\Domains\Core\Http\Controllers\Admin\CenterSettingsController;
@@ -11,6 +12,8 @@ Route::middleware(['auth', 'verified', 'center.access'])
     ->prefix('admin')
     ->as('admin.')
     ->group(function () {
+        Route::get('modules', [AppModulesController::class, 'edit'])->name('modules.edit');
+        Route::put('modules', [AppModulesController::class, 'update'])->name('modules.update');
         Route::get('center-settings', [CenterSettingsController::class, 'current'])->name('center-settings');
         Route::get('centers/{center}/settings', [CenterSettingsController::class, 'edit'])->name('centers.settings.edit');
         Route::put('centers/{center}/settings', [CenterSettingsController::class, 'update'])->name('centers.settings.update');

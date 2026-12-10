@@ -39,4 +39,17 @@ return [
         'practitioner' => 'Practitioner: :practitioner',
         'join' => 'Join the consultation',
     ],
+    'import_submitted' => [
+        'title' => 'Import to approve',
+        'message' => ':name sent the import “:file” (:center) for approval.',
+        'action' => 'View the import',
+    ],
+    'import_approved' => [
+        'title' => 'Import approved',
+        'message' => 'Your import “:file” was approved and imported.',
+    ],
+    'import_rejected' => [
+        'title' => 'Import rejected',
+        'message' => 'Your import “:file” was rejected. :reason',
+    ],
 ];

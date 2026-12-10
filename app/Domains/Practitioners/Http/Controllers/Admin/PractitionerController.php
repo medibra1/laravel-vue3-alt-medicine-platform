@@ -80,6 +80,7 @@ class PractitionerController extends Controller
                     'name' => $account->name,
                     // The restriction on the center being worked on only.
                     'modules' => $account->centerModules(getPermissionsTeamId()),
+                    'import_direct' => $account->getDirectPermissions()->contains('name', 'imports.direct'),
                     'can_manage_modules' => $request->user()->can('manageCenterModules', $account),
                 ] : null,
             ];

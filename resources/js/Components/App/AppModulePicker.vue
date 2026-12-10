@@ -8,8 +8,10 @@ const props = withDefaults(
         /** Modules that can be picked at all (a user's choice is capped by the center's). */
         available: AppModule[];
         disabled?: boolean;
+        /** Shown but not switchable: modules off for the whole application. */
+        locked?: AppModule[];
     }>(),
-    { disabled: false },
+    { disabled: false, locked: () => [] },
 );
 
 const emit = defineEmits<{ 'update:modelValue': [value: AppModule[]] }>();
@@ -18,36 +20,60 @@ const { t } = useI18n();
 
 const ICONS: Record<AppModule, string> = {
     patients: 'mdi-account-heart-outline',
+    documents: 'mdi-file-document-multiple-outline',
+    consents: 'mdi-file-sign',
     treatments: 'mdi-medical-bag',
+    measurements: 'mdi-heart-pulse',
     scheduling: 'mdi-calendar-month-outline',
+    reminders: 'mdi-bell-ring-outline',
     practitioners: 'mdi-account-tie-outline',
     billing: 'mdi-receipt-text-outline',
+    accounting: 'mdi-calculator-variant-outline',
+    imports: 'mdi-file-upload-outline',
 };
 
 // Mirrors App\Domains\Core\Support\Modules::dependencies().
 const REQUIRES: Partial<Record<AppModule, AppModule[]>> = {
+    documents: ['patients'],
+    consents: ['patients'],
     treatments: ['patients'],
     billing: ['patients'],
+    accounting: ['billing'],
+    reminders: ['scheduling'],
+    measurements: ['treatments'],
+    imports: ['patients', 'treatments'],
 };
 
+// A locked module shows off: it does not run, whatever the stored choice.
+function isOn(module: AppModule): boolean {
+    return props.modelValue.includes(module) && !props.locked.includes(module);
+}
+
 function toggle(module: AppModule) {
-    if (props.disabled) {
+    if (props.disabled || props.locked.includes(module)) {
         return;
     }
 
-    let next = props.modelValue.includes(module)
-        ? props.modelValue.filter((value) => value !== module)
-        : [...props.modelValue, module];
-
     const turnedOff = props.modelValue.includes(module);
+    let next = turnedOff ? props.modelValue.filter((value) => value !== module) : [...props.modelValue, module];
 
-    for (const [dependent, required] of Object.entries(REQUIRES) as [AppModule, AppModule[]][]) {
-        if (turnedOff && required.includes(module)) {
-            // Switching a module off drops whatever depended on it.
-            next = next.filter((value) => value !== dependent);
-        } else if (next.includes(dependent)) {
-            // Switching a module on pulls what it needs.
-            next = [...new Set([...next, ...required])];
+    // Repeated until stable so it also follows chains (patients →
+    // treatments → measurements).
+    let changed = true;
+    while (changed) {
+        changed = false;
+        for (const [dependent, required] of Object.entries(REQUIRES) as [AppModule, AppModule[]][]) {
+            if (!next.includes(dependent)) {
+                continue;
+            }
+            const missing = required.filter((value) => !next.includes(value));
+            if (!missing.length) {
+                continue;
+            }
+            // Switching a module off drops whatever depends on it;
+            // switching one on pulls what it needs.
+            next = turnedOff ? next.filter((value) => value !== dependent) : [...next, ...missing];
+            changed = true;
         }
     }
 
@@ -62,12 +88,12 @@ function toggle(module: AppModule) {
             :key="module"
             type="button"
             class="module-card"
-            :class="{ 'module-card--on': modelValue.includes(module), 'module-card--disabled': disabled }"
+            :class="{ 'module-card--on': isOn(module), 'module-card--disabled': disabled || locked.includes(module) }"
             :aria-pressed="modelValue.includes(module)"
-            :disabled="disabled"
+            :disabled="disabled || locked.includes(module)"
             @click="toggle(module)"
         >
-            <v-avatar :color="modelValue.includes(module) ? 'primary' : 'secondary'" variant="tonal" rounded="lg" size="40">
+            <v-avatar :color="isOn(module) ? 'primary' : 'secondary'" variant="tonal" rounded="lg" size="40">
                 <v-icon :icon="ICONS[module]" size="20" />
             </v-avatar>
             <span class="module-card__text">
@@ -76,8 +102,11 @@ function toggle(module: AppModule) {
                 <span v-if="REQUIRES[module]" class="text-caption text-medium-emphasis">
                     {{ t('modules.requires', { modules: REQUIRES[module]!.map((value) => t(`modules.items.${value}.name`)).join(', ') }) }}
                 </span>
+                <span v-if="locked.includes(module)" class="text-caption text-warning">
+                    <v-icon icon="mdi-lock-outline" size="14" /> {{ t('modules.lockedGlobally') }}
+                </span>
             </span>
-            <v-icon :icon="modelValue.includes(module) ? 'mdi-toggle-switch' : 'mdi-toggle-switch-off-outline'" :color="modelValue.includes(module) ? 'primary' : undefined" size="30" />
+            <v-icon :icon="isOn(module) ? 'mdi-toggle-switch' : 'mdi-toggle-switch-off-outline'" :color="isOn(module) ? 'primary' : undefined" size="30" />
         </button>
     </div>
 </template>

@@ -2,19 +2,22 @@
 
 namespace App\Domains\Patients\Http\Controllers\Admin;
 
+use App\Domains\Core\Support\Modules;
 use App\Domains\Patients\Http\Requests\StoreTreatmentSessionRequest;
 use App\Domains\Patients\Http\Requests\UpdateTreatmentSessionRequest;
 use App\Domains\Patients\Models\Treatment;
 use App\Domains\Patients\Models\TreatmentSession;
+use App\Domains\Patients\Services\RecordTreatmentSessionAction;
 use App\Domains\Scheduling\Models\Appointment;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 class TreatmentSessionController extends Controller
 {
-    public function store(StoreTreatmentSessionRequest $request, Treatment $treatment): RedirectResponse
+    public function store(StoreTreatmentSessionRequest $request, Treatment $treatment, RecordTreatmentSessionAction $recordSession): RedirectResponse
     {
         // The FormRequest's authorize() only checks the global
         // treatment_sessions.create permission (there's no TreatmentSession
@@ -28,39 +31,27 @@ class TreatmentSessionController extends Controller
         $validated = $request->validated();
         $diseaseProgress = $validated['disease_progress'] ?? [];
         $careItemIds = $validated['care_item_ids'] ?? [];
-        $measurements = $validated['measurements'] ?? [];
+        $measurements = $this->measurementsIfEnabled($request, $validated);
         $appointmentId = $validated['appointment_id'] ?? null;
         unset($validated['disease_progress'], $validated['care_item_ids'], $validated['measurements'], $validated['appointment_id']);
 
-        DB::transaction(function () use ($request, $treatment, $validated, $careItemIds, $diseaseProgress, $measurements, $appointmentId) {
-            $session = $treatment->sessions()->create([
-                ...$validated,
-                'created_by' => $request->user()->id,
-            ]);
-
-            $session->careItems()->sync($careItemIds);
-            $this->syncDiseaseProgress($session, $diseaseProgress);
-            $this->syncMeasurements($session, $measurements);
+        DB::transaction(function () use ($request, $treatment, $validated, $careItemIds, $diseaseProgress, $measurements, $appointmentId, $recordSession) {
+            $session = $recordSession->create($treatment, $validated, $careItemIds, $diseaseProgress, $measurements, $request->user());
             $this->convertAppointment($appointmentId, $treatment, $session);
-            $treatment->refreshClosureStatus();
         });
 
         return redirect()->route('admin.patients.edit', $treatment->patient_id);
     }
 
-    public function update(UpdateTreatmentSessionRequest $request, Treatment $treatment, TreatmentSession $session): RedirectResponse
+    public function update(UpdateTreatmentSessionRequest $request, Treatment $treatment, TreatmentSession $session, RecordTreatmentSessionAction $recordSession): RedirectResponse
     {
         $validated = $request->validated();
         $diseaseProgress = $validated['disease_progress'] ?? [];
         $careItemIds = $validated['care_item_ids'] ?? [];
-        $measurements = $validated['measurements'] ?? [];
+        $measurements = $this->measurementsIfEnabled($request, $validated);
         unset($validated['disease_progress'], $validated['care_item_ids'], $validated['measurements']);
 
-        $session->update($validated);
-        $session->careItems()->sync($careItemIds);
-        $this->syncDiseaseProgress($session, $diseaseProgress);
-        $this->syncMeasurements($session, $measurements);
-        $treatment->refreshClosureStatus();
+        $recordSession->update($treatment, $session, $validated, $careItemIds, $diseaseProgress, $measurements);
 
         return redirect()->route('admin.patients.edit', $treatment->patient_id);
     }
@@ -111,46 +102,19 @@ class TreatmentSessionController extends Controller
     }
 
     /**
-     * Upsert on [treatment_session_id, disease_id] so re-saving a
-     * session (e.g. correcting a percentage) updates the existing
-     * progress row instead of creating a duplicate for the same disease
-     * at the same session — the DB unique constraint mirrors this intent.
+     * Measurements are a module: when it is off, whatever is submitted is
+     * ignored (and nothing already recorded is touched — the sync only
+     * upserts).
      *
-     * @param  array<int, array{disease_id: int, outcome?: ?string, outcome_percentage?: ?int, notes?: ?string}>  $diseaseProgress
+     * @param  array<string, mixed>  $validated
+     * @return array<int, array{measurement_type_option_id: int, value: string, unit?: ?string, notes?: ?string}>
      */
-    protected function syncDiseaseProgress(TreatmentSession $session, array $diseaseProgress): void
+    private function measurementsIfEnabled(Request $request, array $validated): array
     {
-        foreach ($diseaseProgress as $row) {
-            $session->diseaseProgress()->updateOrCreate(
-                ['disease_id' => $row['disease_id']],
-                [
-                    'outcome' => $row['outcome'] ?? null,
-                    'outcome_percentage' => $row['outcome_percentage'] ?? null,
-                    'notes' => $row['notes'] ?? null,
-                ]
-            );
+        if (! $request->user()->hasModule(Modules::MEASUREMENTS, getPermissionsTeamId())) {
+            return [];
         }
-    }
 
-    /**
-     * Upsert on [treatment_session_id, measurement_type_option_id] — same
-     * reasoning as syncDiseaseProgress(): re-saving a session updates the
-     * existing measurement row for that type instead of creating a
-     * duplicate, mirroring the DB unique constraint.
-     *
-     * @param  array<int, array{measurement_type_option_id: int, value: string, unit?: ?string, notes?: ?string}>  $measurements
-     */
-    protected function syncMeasurements(TreatmentSession $session, array $measurements): void
-    {
-        foreach ($measurements as $row) {
-            $session->measurements()->updateOrCreate(
-                ['measurement_type_option_id' => $row['measurement_type_option_id']],
-                [
-                    'value' => $row['value'],
-                    'unit' => $row['unit'] ?? null,
-                    'notes' => $row['notes'] ?? null,
-                ]
-            );
-        }
+        return $validated['measurements'] ?? [];
     }
 }

@@ -8,9 +8,12 @@ const props = withDefaults(
         accept?: string;
         label?: string;
         error?: string | null;
+        /** Offer to take a photo with the device camera. */
+        camera?: boolean;
     }>(),
     {
         multiple: false,
+        camera: true,
         accept: 'image/jpeg,image/png,application/pdf',
         label: undefined,
         error: null,
@@ -49,6 +52,13 @@ function previewUrl(file: File): string {
     return URL.createObjectURL(file);
 }
 
+function fileIcon(file: File): { icon: string; color: string } {
+    if (file.type === 'application/pdf') return { icon: 'mdi-file-pdf-box', color: 'error' };
+    if (/\.(xlsx|xls|ods|csv)$/i.test(file.name)) return { icon: 'mdi-file-excel-box', color: 'success' };
+
+    return { icon: 'mdi-file-outline', color: 'secondary' };
+}
+
 function formatSize(bytes: number): string {
     if (bytes < 1024) return `${bytes} o`;
     if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} Ko`;
@@ -61,7 +71,7 @@ function formatSize(bytes: number): string {
         <p v-if="label" class="text-body-2 text-medium-emphasis mb-0">{{ label }}</p>
 
         <div class="d-flex ga-2 flex-wrap">
-            <v-btn variant="tonal" prepend-icon="mdi-camera" size="small" @click="cameraInput?.click()">
+            <v-btn v-if="camera" variant="tonal" prepend-icon="mdi-camera" size="small" @click="cameraInput?.click()">
                 {{ $t('ui.prendreUnePhoto') }}
             </v-btn>
             <v-btn variant="tonal" prepend-icon="mdi-file-upload-outline" size="small" @click="fileInput?.click()">
@@ -100,7 +110,7 @@ function formatSize(bytes: number): string {
                     cover
                     rounded
                 />
-                <v-icon v-else icon="mdi-file-pdf-box" size="56" color="error" />
+                <v-icon v-else :icon="fileIcon(file).icon" size="56" :color="fileIcon(file).color" />
 
                 <span class="text-caption text-truncate mt-1" style="max-width: 88px">{{ file.name }}</span>
                 <span class="text-caption text-medium-emphasis">{{ formatSize(file.size) }}</span>

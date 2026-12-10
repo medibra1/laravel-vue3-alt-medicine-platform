@@ -2,6 +2,7 @@
 
 namespace App\Domains\Scheduling\Console\Commands;
 
+use App\Domains\Core\Support\Modules;
 use App\Domains\Scheduling\Models\Appointment;
 use App\Domains\Scheduling\Notifications\AppointmentReminderNotification;
 use App\Domains\Scheduling\Notifications\PatientAppointmentReminderNotification;
@@ -34,7 +35,10 @@ class SendAppointmentReminders extends Command
             ->get();
 
         $sent = 0;
-        foreach ($appointments as $appointment) {
+        // Reminders are a module: skipped for a center (or the whole app)
+        // that has it off. reminder_sent_at stays null, so switching the
+        // module on later still reminds the appointments not yet past.
+        foreach ($appointments->filter(fn (Appointment $appointment) => $appointment->center?->runsModule(Modules::REMINDERS)) as $appointment) {
             $sent += $this->remind($appointment) ? 1 : 0;
         }
 

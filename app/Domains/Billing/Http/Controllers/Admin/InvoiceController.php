@@ -17,6 +17,7 @@ use App\Domains\Billing\Services\IssueCreditNoteAction;
 use App\Domains\Billing\Services\ScheduleInstallmentsAction;
 use App\Domains\Common\Models\EnumOption;
 use App\Domains\Core\Models\Center;
+use App\Domains\Core\Support\Modules;
 use App\Domains\Patients\Models\Patient;
 use App\Http\Controllers\Controller;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -120,7 +121,8 @@ class InvoiceController extends Controller
                 'unpaid_count' => $scoped()->active()->whereRaw('paid_total < total - credited_total')->count(),
             ],
             'centers' => $this->exportCenters($request),
-            'can' => ['export' => $request->user()->isGlobalAdmin() || $request->user()->can('accounting.export')],
+            'can' => ['export' => $request->user()->hasModule(Modules::ACCOUNTING, getPermissionsTeamId())
+                && ($request->user()->isGlobalAdmin() || $request->user()->can('accounting.export'))],
         ]);
     }
 

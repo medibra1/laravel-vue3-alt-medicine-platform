@@ -91,9 +91,25 @@ class Treatment extends Model
         return TreatmentSessionDiseaseProgress::query()
             ->whereIn('treatment_session_id', $this->sessions()->pluck('id'))
             ->orderByDesc('created_at')
+            // Rows written in the same second (a bulk import writes a
+            // whole history at once) tie on created_at: the later insert
+            // is the later state.
+            ->orderByDesc('id')
             ->get()
             ->unique('disease_id')
             ->keyBy('disease_id');
+    }
+
+    /**
+     * Confirming immediately starts real-world follow-up — there's no
+     * separate manual step to reach `ongoing`, see CLAUDE.md "Statut
+     * global Treatment" for why this transition is automatic. Used by the
+     * wizard's confirm() and by the bulk import.
+     */
+    public function start(): void
+    {
+        $this->setStatus('confirmed');
+        $this->setStatus('ongoing');
     }
 
     /**
