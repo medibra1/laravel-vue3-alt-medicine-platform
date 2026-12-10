@@ -90,6 +90,9 @@ const navGroups = computed<NavGroup[]>(() => {
     const management: NavItem[] = [];
     if (manages && has('practitioners')) management.push(item('practitioners', 'mdi-account-tie-outline', 'admin.practitioners.index', 'admin.practitioners.*'));
     if (manages && has('scheduling')) management.push(item('availabilities', 'mdi-calendar-clock-outline', 'admin.availabilities.index', 'admin.availabilities.*'));
+    // Every account working on patients can prepare an import; what
+    // happens next (direct or approval) is decided per import.
+    if (has('imports')) management.push(item('imports', 'mdi-file-upload-outline', 'admin.imports.index', 'admin.imports.*'));
     if (auth.value.is_manager && !auth.value.is_global_admin) {
         management.push(item('centerSettings', 'mdi-cog-outline', 'admin.center-settings', 'admin.centers.settings.*'));
     }
@@ -99,8 +102,11 @@ const navGroups = computed<NavGroup[]>(() => {
         administration.push(
             item('centers', 'mdi-domain', 'admin.centers.index', 'admin.centers.*'),
             item('users', 'mdi-account-cog-outline', 'admin.users.index', 'admin.users.*'),
-            item('consentTemplates', 'mdi-file-sign', 'admin.consent-templates.index', 'admin.consent-templates.*'),
+            item('appModules', 'mdi-puzzle-outline', 'admin.modules.edit', 'admin.modules.*'),
         );
+        if (has('consents')) {
+            administration.push(item('consentTemplates', 'mdi-file-sign', 'admin.consent-templates.index', 'admin.consent-templates.*'));
+        }
     }
 
     const reference: NavItem[] = [];

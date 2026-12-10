@@ -80,6 +80,8 @@ class HandleInertiaRequests extends Middleware
                 'active_center_id' => $activeCenterId,
             ],
             'flash' => [
+                'success' => fn () => $request->session()->get('success'),
+                'error' => fn () => $request->session()->get('error'),
                 // Set by PractitionerTimeOffController::store().
                 'time_off_affected_appointments' => fn () => $request->session()->get('time_off_affected_appointments'),
             ],

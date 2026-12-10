@@ -100,8 +100,9 @@ il tourne contre la DB de dev locale (`database/database.sqlite`), pas
 une DB isolée comme Pest (sqlite `:memory:`), donc à éviter en même
 temps qu'un usage manuel actif de cette DB.
 
-## État d'avancement (2026-11-17)
+## État d'avancement (2026-11-18)
 
+- **2026-11-18** : import en masse (patients, traitements, séances) depuis un modèle Excel généré par centre — aperçu avec erreurs par feuille/ligne/colonne, fichier annoté, doublons à trancher, import direct ou validation par le manager, annulation tant que rien n'a été touché. Menu Gestion → Import.
 - **2026-11-17** : avoirs et remboursements, dépenses, liste des règlements, export comptable CSV, tarif forfaitaire ou nul par catégorie de soin, gestion des modules des praticiens par le manager.
 
 **Domaines Vague 1** — voir `docs/schema-donnees.md` pour le détail complet :
@@ -114,6 +115,7 @@ temps qu'un usage manuel actif de cette DB.
 | Patients (dossier, maladies, traitements) | Référentiel maladies (`DiseaseCategory`/`Disease`) et catalogue de soins (`CareCategory`/`CareItem`) : **CRUD admin fait** (9 catégories dont Cauchemars, contenu soins toujours placeholder) ; `Patient` (mono-étape) fait ; `Treatment` (wizard 3 étapes) fait ; `TreatmentSession` (CRUD, catalogue de soins, mesures libres par `EnumOption`) fait ; page Traitements = liste de suivi (statut, maladies, dernière séance, filtres) ; dossier patient unifié fait (4 onglets, dont Documents — identité/médical/autres, fusion PDF auto via `spatie/laravel-medialibrary`) ; `ExternalMedicalRecord` à faire |
 | Scheduling (RDV, campagnes) | RDV **fait** — calendrier praticien/centre, disponibilités récurrentes (éditeur hebdomadaire par praticien + application en masse), horaires d'ouverture par centre et par jour (plage affichée de l'agenda), congés praticien et fermetures exceptionnelles de centre (bloquants, journées entières), détection de conflit, conversion RDV→séance automatique, modalité présentiel/à distance (RDV et séances). Campagnes (tournées) pas commencé |
 | Catalog (produits, stock) | Pas commencé |
+| Import en masse | **Fait** — modèle Excel par centre (3 feuilles reliées par références), lecture tolérante, aperçu, doublons, droit d'import direct accordé par le manager, validation, annulation |
 | Billing (factures, paie) | **Fait** — factures (services du catalogue au prix modifiable, lignes libres, remises et cas sociaux, acomptes, échéancier), règlements, avoirs, remboursements, dépenses, export comptable CSV, PDF, tarifs par centre ; paie (deux modes) posée |
 | Transverse | **Interface en français, anglais et arabe (RTL)** ; modules activables par centre et par utilisateur ; réglages par centre (devise, fuseau, tarifs) ; tableau de bord chiffré |
 | Reporting (stats signées) | Pas commencé |

@@ -37,6 +37,7 @@ interface PractitionerAccount {
     id: number;
     name: string;
     modules: AppModule[] | null;
+    import_direct: boolean;
     can_manage_modules: boolean;
 }
 

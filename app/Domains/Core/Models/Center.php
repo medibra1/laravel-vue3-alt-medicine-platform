@@ -25,13 +25,26 @@ class Center extends Model
     ];
 
     /**
-     * Modules switched on for this center — null in base means all.
+     * Modules switched on for this center — null in base means all. Modules
+     * switched off for the whole application are removed by
+     * User::enabledModules(), not here: the center keeps its own choice.
      *
      * @return array<int, string>
      */
     public function enabledModules(): array
     {
         return Modules::normalize($this->modules) ?? Modules::all();
+    }
+
+    /**
+     * Whether a module runs for this center, whatever the user: switched on
+     * for the application and for the center (used by background work such
+     * as reminders, where there is no user to ask).
+     */
+    public function runsModule(string $module): bool
+    {
+        return in_array($module, Modules::globallyEnabled(), true)
+            && in_array($module, $this->enabledModules(), true);
     }
 
     /**

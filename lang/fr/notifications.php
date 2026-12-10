@@ -39,4 +39,17 @@ return [
         'practitioner' => 'Praticien : :practitioner',
         'join' => 'Rejoindre la consultation',
     ],
+    'import_submitted' => [
+        'title' => 'Import à valider',
+        'message' => ':name a envoyé l\'import « :file » (:center) pour validation.',
+        'action' => 'Voir l\'import',
+    ],
+    'import_approved' => [
+        'title' => 'Import validé',
+        'message' => 'Votre import « :file » a été validé et intégré.',
+    ],
+    'import_rejected' => [
+        'title' => 'Import rejeté',
+        'message' => 'Votre import « :file » a été rejeté. :reason',
+    ],
 ];

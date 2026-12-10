@@ -106,7 +106,7 @@ class DashboardStats
         }
 
         if ($has(Modules::BILLING)) {
-            $data['billing'] = $this->billing($user, $centerId, $months);
+            $data['billing'] = $this->billing($user, $centerId, $months, $has(Modules::ACCOUNTING));
         }
 
         if ($centerId === null && $user->isGlobalAdmin()) {
@@ -187,11 +187,12 @@ class DashboardStats
      * @param  Collection<int, Carbon>  $months
      * @return array<string, mixed>
      */
-    private function billing(User $user, ?int $centerId, Collection $months): array
+    private function billing(User $user, ?int $centerId, Collection $months, bool $hasAccounting): array
     {
         // Expenses (and so the net result) are the manager's: a
-        // practitioner bills and collects but never sees them.
-        $seesExpenses = $user->isGlobalAdmin() || $user->can('expenses.viewAny');
+        // practitioner bills and collects but never sees them. They also
+        // need the accounting module.
+        $seesExpenses = $hasAccounting && ($user->isGlobalAdmin() || $user->can('expenses.viewAny'));
         $today = now()->toDateString();
         $monthStart = now()->startOfMonth()->toDateString();
 
@@ -354,7 +355,8 @@ class DashboardStats
             ->selectRaw('currency, SUM(total) as total, SUM(discount_amount) as discounts, COUNT(*) as invoices')
             ->get()->keyBy('currency');
 
-        $expenses = DB::table('billing_expenses')
+        $data['shows_expenses'] = $has(Modules::ACCOUNTING);
+        $expenses = ! $data['shows_expenses'] ? collect() : DB::table('billing_expenses')
             ->when($centerId, fn ($query) => $query->where('center_id', $centerId))
             ->whereDate('spent_on', $day)
             ->groupBy('currency')->selectRaw('currency, SUM(amount) as amount')

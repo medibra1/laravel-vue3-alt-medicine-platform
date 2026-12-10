@@ -70,6 +70,7 @@ class CenterSettingsController extends Controller
                     ])->all(),
                 ])->all(),
             'allModules' => Modules::all(),
+            'globallyDisabledModules' => array_values(array_diff(Modules::all(), Modules::globallyEnabled())),
             'timezones' => timezone_identifiers_list(),
             // Only global admins decide which modules a center gets.
             'canEditModules' => $request->user()->isGlobalAdmin(),

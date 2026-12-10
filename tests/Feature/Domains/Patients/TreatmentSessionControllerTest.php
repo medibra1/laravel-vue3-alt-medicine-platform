@@ -3,6 +3,7 @@
 use App\Domains\Auth\Models\User;
 use App\Domains\Common\Models\EnumOption;
 use App\Domains\Core\Models\Center;
+use App\Domains\Core\Support\Modules;
 use App\Domains\Patients\Models\CareItem;
 use App\Domains\Patients\Models\Disease;
 use App\Domains\Patients\Models\Patient;
@@ -423,4 +424,27 @@ test('an invalid modality value is rejected', function () {
     ]);
 
     $response->assertSessionHasErrors('modality');
+});
+
+test('measurements are ignored when the measurements module is off, and existing ones are kept', function () {
+    $superAdmin = actingAsSuperAdmin();
+    $treatment = Treatment::factory()->create();
+    $weight = EnumOption::factory()->create(['enum_type' => 'session_measurement_type', 'code' => 'weight']);
+
+    $this->actingAs($superAdmin)->post(route('admin.treatments.sessions.store', $treatment), [
+        'session_date' => '2026-08-20',
+        'modality' => 'in_person',
+        'measurements' => [['measurement_type_option_id' => $weight->id, 'value' => '78']],
+    ])->assertRedirect();
+    $session = $treatment->sessions()->firstOrFail();
+
+    Modules::setGloballyEnabled(array_diff(Modules::all(), ['measurements']));
+
+    $this->actingAs($superAdmin)->patch(route('admin.treatments.sessions.update', [$treatment, $session]), [
+        'session_date' => '2026-08-20',
+        'modality' => 'in_person',
+        'measurements' => [['measurement_type_option_id' => $weight->id, 'value' => '90']],
+    ])->assertRedirect();
+
+    expect($session->measurements()->first()->value)->toBe('78');
 });

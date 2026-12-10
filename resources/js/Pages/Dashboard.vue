@@ -84,6 +84,8 @@ interface DayCurrency {
 interface DayStats {
     date: string;
     is_today: boolean;
+    /** False when the accounting module is off: no expenses, no result. */
+    shows_expenses?: boolean;
     new_patients?: number;
     sessions?: number;
     appointments?: number;
@@ -318,11 +320,11 @@ function day(value: string): string {
                                 <template v-if="row.refunded > 0"> · {{ t('dashboard.day.refunds', { amount: dayMoney(row.refunded, row.currency) }) }}</template>
                             </span>
                         </div>
-                        <div class="dashboard-day__figure">
+                        <div v-if="daily.shows_expenses" class="dashboard-day__figure">
                             <span class="text-caption text-medium-emphasis">{{ t('dashboard.day.expenses') }}</span>
                             <span class="dashboard-day__value app-tabular">{{ dayMoney(row.expenses, row.currency) }}</span>
                         </div>
-                        <div class="dashboard-day__figure">
+                        <div v-if="daily.shows_expenses" class="dashboard-day__figure">
                             <span class="text-caption text-medium-emphasis">{{ t('dashboard.day.net') }}</span>
                             <span class="dashboard-day__value app-tabular" :class="row.net < 0 ? 'text-error' : ''">{{ dayMoney(row.net, row.currency) }}</span>
                             <span class="text-caption text-medium-emphasis">{{ t('dashboard.day.netHint') }}</span>

@@ -17,6 +17,7 @@ use App\Domains\Patients\Models\Disease;
 use App\Domains\Patients\Models\DiseaseCategory;
 use App\Domains\Patients\Models\Patient;
 use App\Domains\Patients\Models\Treatment;
+use App\Domains\Patients\Services\SyncTreatmentDiseasesAction;
 use App\Domains\Practitioners\Http\Concerns\ResolvesPractitionerOptions;
 use App\Http\Controllers\Controller;
 use Illuminate\Database\Eloquent\Builder;
@@ -203,11 +204,7 @@ class TreatmentController extends Controller
         unset($validated['disease_ids'], $validated['actively_tracked_disease_ids'], $validated['care_item_ids']);
 
         $treatment->update($validated);
-        $treatment->setStatus('confirmed');
-        // Confirming immediately starts real-world follow-up — there's no
-        // separate manual step to reach `ongoing`, see CLAUDE.md "Statut
-        // global Treatment" for why this transition is automatic.
-        $treatment->setStatus('ongoing');
+        $treatment->start();
 
         // The wizard's "Soins — 1ère séance" step is stored as the
         // treatment's first (implicit) session rather than on the
@@ -276,24 +273,12 @@ class TreatmentController extends Controller
     }
 
     /**
-     * Syncs the treatment_diseases pivot with per-disease actively_tracked
-     * attributes rather than a plain id list — used by storeDraft/
-     * updateDraft/confirm alike so the three never drift into syncing the
-     * flag differently. $activelyTrackedIds is expected to already be a
-     * subset of $diseaseIds (enforced in the FormRequests' validation, not
-     * re-checked here) — any id in $diseaseIds not present in
-     * $activelyTrackedIds is synced as actively_tracked=false.
-     *
      * @param  array<int>  $diseaseIds
      * @param  array<int>  $activelyTrackedIds
      */
     private function syncDiseases(Treatment $treatment, array $diseaseIds, array $activelyTrackedIds): void
     {
-        $syncData = collect($diseaseIds)->mapWithKeys(fn (int $id) => [
-            $id => ['actively_tracked' => in_array($id, $activelyTrackedIds, true)],
-        ])->all();
-
-        $treatment->diseases()->sync($syncData);
+        app(SyncTreatmentDiseasesAction::class)($treatment, $diseaseIds, $activelyTrackedIds);
     }
 
     /** @return array<string, mixed> */

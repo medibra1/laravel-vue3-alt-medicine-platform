@@ -245,6 +245,13 @@ function destroy(center: Center) {
                                 @click="openEdit(item)"
                             />
                             <AppButton
+                                :label="$t('centers.settings')"
+                                icon="mdi-cog-outline"
+                                severity="secondary"
+                                size="small"
+                                @click="router.get(route('admin.centers.settings.edit', item.id))"
+                            />
+                            <AppButton
                                 :label="$t('ui.horairesDOuverture')"
                                 icon="mdi-clock-outline"
                                 severity="secondary"

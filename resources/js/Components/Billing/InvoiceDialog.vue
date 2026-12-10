@@ -46,6 +46,8 @@ interface DraftLine extends Omit<SuggestedLine, 'quantity' | 'unit_price' | 'des
     description: string;
     quantity: number | null;
     unit_price: number | null;
+    /** The "Session of …" line, as opposed to a product used during it (client-only). */
+    sessionLine: boolean;
 }
 
 let nextKey = 1;
@@ -79,7 +81,8 @@ const serviceOptions = computed(() => [
     { value: FREE, label: t('billing.freeLine') },
     ...props.catalog.map((entry) => ({
         value: entry.key,
-        label: `${entry.group === entry.label ? entry.label : `${entry.group} · ${entry.label}`} — ${money(entry.unit_price)}`,
+        // Without a price in the center settings, the price is typed on the line.
+        label: `${entry.group === entry.label ? entry.label : `${entry.group} · ${entry.label}`} — ${entry.unit_price > 0 ? money(entry.unit_price) : t('billing.priceToSet')}`,
     })),
 ]);
 const remainingSessions = computed(() => props.billableSessions.filter((session) => !addedSessionIds.value.has(session.session_id)));
@@ -112,7 +115,7 @@ function catalogKeyFor(line: SuggestedLine, session?: BillableSession): string {
 
 /** No service yet: the user picks one from the catalog, or "Free line". */
 function blankLine(): DraftLine {
-    return { key: nextKey++, service: props.catalog.length ? '' : FREE, label: '', description: '', quantity: 1, unit_price: 0, treatment_session_id: null, care_item_id: null, care_category_id: null };
+    return { key: nextKey++, service: props.catalog.length ? '' : FREE, label: '', description: '', quantity: 1, unit_price: 0, treatment_session_id: null, care_item_id: null, care_category_id: null, sessionLine: false };
 }
 
 /** Picking a service fills label and price; the price stays editable. */
@@ -135,18 +138,35 @@ function onServiceChange(line: DraftLine, key: string) {
 function addSession(session: BillableSession) {
     // Drop the untouched placeholder line rather than leave an empty row behind.
     lines.value = lines.value.filter((line) => line.label !== '' || line.unit_price !== 0);
-    lines.value.push(...session.lines.map((line) => ({ ...line, key: nextKey++, service: catalogKeyFor(line, session), description: line.description ?? '' })));
+    lines.value.push(...session.lines.map((line) => ({
+        ...line,
+        key: nextKey++,
+        service: catalogKeyFor(line, session),
+        description: line.description ?? '',
+        sessionLine: line.care_item_id === null && line.care_category_id === null,
+    })));
     addedSessionIds.value = new Set([...addedSessionIds.value, session.session_id]);
 }
 
+/**
+ * Removing a session line takes the session's product lines with it, and
+ * the session can be added again; removing a product line only drops it.
+ * Products always travel with their session: otherwise a session billed
+ * without them would never be suggested again, and its products re-added
+ * from the chip would be billed twice.
+ */
 function removeLine(line: DraftLine) {
-    lines.value = lines.value.filter((candidate) => candidate.key !== line.key);
+    if (!line.sessionLine) {
+        lines.value = lines.value.filter((candidate) => candidate.key !== line.key);
 
-    if (line.treatment_session_id !== null) {
-        const next = new Set(addedSessionIds.value);
-        next.delete(line.treatment_session_id);
-        addedSessionIds.value = next;
+        return;
     }
+
+    const sessionId = line.treatment_session_id;
+    lines.value = lines.value.filter((candidate) => candidate.treatment_session_id !== sessionId);
+    const next = new Set(addedSessionIds.value);
+    next.delete(sessionId as number);
+    addedSessionIds.value = next;
 }
 
 watch(() => props.visible, (open) => {

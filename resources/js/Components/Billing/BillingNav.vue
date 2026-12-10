@@ -14,7 +14,8 @@ const sections = computed(() => [
     { key: 'invoices', label: t('billing.navInvoices'), icon: 'mdi-receipt-text-outline', href: route('admin.billing.index') },
     { key: 'payments', label: t('billing.navPayments'), icon: 'mdi-cash-multiple', href: route('admin.billing.payments') },
     // Expenses are the manager's: a practitioner only bills and collects.
-    ...(page.props.auth.is_global_admin || page.props.auth.is_manager
+    // They need the accounting module too.
+    ...((page.props.auth.is_global_admin || page.props.auth.is_manager) && page.props.auth.modules.includes('accounting')
         ? [{ key: 'expenses', label: t('billing.navExpenses'), icon: 'mdi-cash-minus', href: route('admin.billing.expenses.index') }]
         : []),
 ]);

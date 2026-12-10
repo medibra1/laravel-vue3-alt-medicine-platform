@@ -13,6 +13,7 @@ return [
     'delete_payments_first' => 'احذف مدفوعات هذه الفاتورة أولاً.',
     'session_on' => 'جلسة يوم :date',
     'remote_session_on' => 'جلسة عن بُعد يوم :date',
+    'session_already_billed' => 'إحدى الجلسات موجودة بالفعل في فاتورة أخرى. أغلق الفاتورة وأعد فتحها للتحديث.',
     'session_in_person' => 'جلسة حضورية',
     'session_remote' => 'جلسة عن بُعد',
     'sessions' => 'الجلسات',

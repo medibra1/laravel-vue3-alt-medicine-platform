@@ -42,11 +42,16 @@ test('the catalog lists the center services with their prices, by pricing mode',
 
     $catalog = collect($this->actingAs($manager)->getJson(route('admin.patients.invoices.index', $patient))->json('catalog'));
 
-    // In-person session, flat category, priced item — no remote session
-    // (no price), no unpriced item, nothing from a never-billed category.
-    expect($catalog->pluck('key')->all())->toEqualCanonicalizing(['session_price_in_person', "category-{$flat->id}", "item-{$priced->id}"])
+    // Everything billable is listed, at 0 when the center has no price
+    // for it (typed on the line) — nothing from a never-billed category.
+    expect($catalog->pluck('key')->all())->toEqualCanonicalizing([
+        'session_price_in_person', 'session_price_remote', "category-{$flat->id}", "item-{$priced->id}", "item-{$unpriced->id}",
+    ])
         ->and($catalog->firstWhere('key', "category-{$flat->id}")['care_category_id'])->toBe($flat->id)
-        ->and($catalog->pluck('care_item_id')->contains($unpriced->id))->toBeFalse();
+        ->and($catalog->firstWhere('key', "item-{$priced->id}")['unit_price'])->toEqual(8)
+        ->and($catalog->firstWhere('key', "item-{$unpriced->id}")['unit_price'])->toEqual(0)
+        ->and($catalog->firstWhere('key', 'session_price_remote')['unit_price'])->toEqual(0)
+        ->and($catalog->pluck('care_item_id')->contains($verse->id))->toBeFalse();
 });
 
 test('an invoice keeps a description per line, for catalog and free lines alike', function () {

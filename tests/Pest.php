@@ -170,6 +170,15 @@ function grantBillingPermissions(): void
 }
 
 /**
+ * Same idea as grantPractitionerPermissions(), for the bulk import.
+ */
+function grantImportPermissions(): void
+{
+    collect(['imports.create', 'imports.approve', 'imports.direct'])
+        ->each(fn (string $name) => Permission::findOrCreate($name, 'web'));
+}
+
+/**
  * A global super_admin, mirroring RolesAndPermissionsSeeder's sentinel
  * team-pivot pattern (see User::isSuperAdmin()).
  */
@@ -239,12 +248,16 @@ function actingAsManagerOf(Center $center): User
     grantTreatmentSessionPermissions();
     grantAppointmentPermissions();
     grantBillingPermissions();
+    grantImportPermissions();
 
     $user = User::factory()->create();
 
     setPermissionsTeamId($center->id);
     $role = Role::findOrCreate('manager', 'web');
     $role->syncPermissions([
+        'imports.create',
+        'imports.approve',
+        'imports.direct',
         'invoices.viewAny',
         'invoices.view',
         'invoices.create',
@@ -305,6 +318,7 @@ function actingAsPractitionerOf(Center ...$centers): User
     grantTreatmentSessionPermissions();
     grantAppointmentPermissions();
     grantBillingPermissions();
+    grantImportPermissions();
 
     $user = User::factory()->create();
 

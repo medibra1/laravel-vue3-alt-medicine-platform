@@ -51,14 +51,17 @@ class RolePermissions
             'invoices.credit',
             'invoices.discount',
             'invoices.schedule',
-            'invoices.discount',
-            'invoices.schedule',
             'payments.refund',
             'expenses.viewAny',
             'expenses.create',
             'expenses.update',
             'expenses.delete',
             'accounting.export',
+            // Bulk import: upload, approve the others' imports, and
+            // import without waiting for an approval.
+            'imports.create',
+            'imports.approve',
+            'imports.direct',
         ];
     }
 
@@ -102,6 +105,9 @@ class RolePermissions
             'invoices.view',
             'invoices.create',
             'payments.create',
+            // Can prepare a bulk import; it waits for the manager unless
+            // the manager granted imports.direct on this center.
+            'imports.create',
         ];
     }
 

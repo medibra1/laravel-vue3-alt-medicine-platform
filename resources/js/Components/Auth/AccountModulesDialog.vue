@@ -9,12 +9,13 @@ import { watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 /**
- * A manager narrowing which modules one practitioner can use on the
- * center being worked on (null = every module of that center). The
- * practitioner's other centers are not affected.
+ * A manager setting what one practitioner can do on the center being
+ * worked on: which modules (null = every module of that center), and
+ * whether their bulk imports go in without approval. The practitioner's
+ * other centers are not affected.
  */
 const props = defineProps<{
-    account: { id: number; name: string; modules: AppModule[] | null } | null;
+    account: { id: number; name: string; modules: AppModule[] | null; import_direct?: boolean } | null;
     /** Modules that can be granted at all: the ones the center has. */
     available: AppModule[];
 }>();
@@ -22,13 +23,14 @@ const props = defineProps<{
 const emit = defineEmits<{ close: [] }>();
 
 const { t } = useI18n();
-const form = useForm({ modules: null as AppModule[] | null });
+const form = useForm({ modules: null as AppModule[] | null, import_direct: false });
 
 watch(
     () => props.account,
     (account) => {
         form.clearErrors();
         form.modules = account?.modules ? [...account.modules] : null;
+        form.import_direct = account?.import_direct ?? false;
     },
     { immediate: true },
 );
@@ -48,7 +50,7 @@ function submit() {
 <template>
     <AppDialog
         :visible="account !== null"
-        :header="account ? t('users.modulesFor', { name: account.name }) : ''"
+        :header="account ? t('users.accessFor', { name: account.name }) : ''"
         max-width="640px"
         @update:visible="emit('close')"
     >
@@ -61,6 +63,13 @@ function submit() {
                 />
                 <p class="text-caption text-medium-emphasis mb-3">{{ t('users.restrictCenterHint') }}</p>
                 <AppModulePicker v-if="form.modules !== null" v-model="form.modules" :available="available" />
+            </div>
+
+            <v-divider v-if="available.includes('imports')" />
+
+            <div v-if="available.includes('imports')">
+                <AppCheckbox v-model="form.import_direct" :label="t('users.importDirect')" />
+                <p class="text-caption text-medium-emphasis mb-0">{{ t('users.importDirectHint') }}</p>
             </div>
 
             <div class="d-flex justify-end ga-2">

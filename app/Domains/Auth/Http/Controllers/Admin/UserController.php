@@ -23,6 +23,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Spatie\QueryBuilder\AllowedFilter;
 use Spatie\QueryBuilder\QueryBuilder;
@@ -189,9 +190,21 @@ class UserController extends Controller
         $validated = $request->validate([
             'modules' => ['nullable', 'array'],
             'modules.*' => [Rule::in(Modules::all())],
+            'import_direct' => ['sometimes', 'boolean'],
         ]);
 
         $user->setCenterModules((int) getPermissionsTeamId(), $validated['modules'] ?? null);
+
+        // Bulk import without the manager's approval, on this center only:
+        // a direct permission, stamped with the active team like the
+        // practitioner role itself.
+        if (array_key_exists('import_direct', $validated)) {
+            Permission::findOrCreate('imports.direct', 'web');
+
+            $validated['import_direct']
+                ? $user->givePermissionTo('imports.direct')
+                : $user->revokePermissionTo('imports.direct');
+        }
 
         return back();
     }

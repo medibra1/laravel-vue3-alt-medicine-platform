@@ -45,6 +45,8 @@ const props = defineProps<{
     };
     careCategories: CareCategory[];
     allModules: AppModule[];
+    /** Off for the whole application: shown locked, the center's choice is kept. */
+    globallyDisabledModules: AppModule[];
     timezones: string[];
     canEditModules: boolean;
 }>();
@@ -57,7 +59,9 @@ const tabs = computed<AppTabItem[]>(() => [
     { title: t('centers.settingsPage.tabs.modules'), value: 'modules' },
     { title: t('centers.settingsPage.tabs.schedule'), value: 'schedule' },
 ]);
-const activeTab = ref('general');
+// `?tab=modules` (etc.) opens a given tab directly.
+const initialTab = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('tab');
+const activeTab = ref(initialTab && ['general', 'pricing', 'modules', 'schedule'].includes(initialTab) ? initialTab : 'general');
 const hoursDialog = ref(false);
 const closuresDialog = ref(false);
 
@@ -268,7 +272,7 @@ function error(key: string): string | undefined {
                             <v-alert v-if="!canEditModules" type="info" variant="tonal" density="compact" class="mb-4">
                                 {{ t('centers.settingsPage.modulesLocked') }}
                             </v-alert>
-                            <AppModulePicker v-model="form.modules" :available="allModules" :disabled="!canEditModules" />
+                            <AppModulePicker v-model="form.modules" :available="allModules" :locked="globallyDisabledModules" :disabled="!canEditModules" />
                         </v-card-text>
                     </AppCard>
                 </template>

@@ -1118,6 +1118,59 @@ Un second chip ("Signature électronique"/"Document importé") affiche la
 source à côté du badge de fraîcheur, pour que les deux notions restent
 visuellement distinctes.
 
+### Import en masse — `import_batches` / `import_rows` (2026-11-18, `feature/bulk-import`)
+
+Un lot = un classeur déposé pour **un** centre. Rien n'arrive dans
+`patients`/`treatments`/`treatment_sessions` avant l'intégration.
+
+**`import_batches`** : `center_id`, `created_by` (auteur du dépôt),
+`status` (string, pas `spatie/laravel-model-status` — aucun historique
+utile au-delà des dates ci-dessous) : `analyzed` (à finaliser),
+`pending_review` (envoyé au manager), `rejected`, `imported`, `undone`.
+`original_name`, `layout` (JSON : titre réel de chaque feuille et lettre
+de colonne de chaque champ — sert au fichier annoté — plus
+`file_errors`/`file_warnings`), `summary` (JSON : compteurs de la
+dernière analyse), `reviewed_by`/`reviewed_at`/`rejection_reason`,
+`imported_by`/`imported_at`, `undone_at`. Fichier d'origine en média
+(`source`, disque `local` privé).
+
+**`import_rows`** : une ligne de tableur. `sheet`
+(`patients`/`treatments`/`sessions`), `row_number` (numéro réel dans le
+fichier, en-tête compris), `reference`, `raw` (valeurs lues par champ),
+`data` (valeurs normalisées : ids, dates Y-m-d, décision effective…),
+`errors`/`warnings` (JSON `[{field, key, params}]` — **clés de
+traduction, pas de texte**, rendues dans la langue du lecteur par
+`ImportMessages`), `duplicate_patient_id` (doublon probable dans le
+centre), `decision` (`create`/`skip`/`link`, choisie par l'utilisateur
+pour un doublon), `created_id` (ce que la ligne est devenue).
+
+**`import_batch_id`** (nullable, `nullOnDelete`) sur `patients`,
+`treatments`, `treatment_sessions` : traçabilité et annulation.
+
+Règles appliquées par `ImportAnalyzer` (mêmes règles que l'interface,
+une fiche à la fois) : champs obligatoires de `ConfirmPatientRequest` ;
+un seul traitement en cours par patient (fichier + base) ; une séance
+ne suit que des maladies de son traitement ; un traitement clôturé a un
+motif, sauf si toutes ses maladies suivies sont résolues dans ses
+séances (un **pourcentage** compte comme résultat final, comme dans
+`Treatment::hasUnresolvedDiseases()`) ; séance non antérieure au début
+du traitement ; dates non futures. Doublon probable = même téléphone
+(8 derniers chiffres) **et** même nom **et** même prénom — le prénom est
+indispensable, des proches partagent souvent téléphone et nom de
+famille (cas réel repéré sur les données démo).
+
+Codes saisis dans le fichier : praticien = `full_code` (7 chiffres) ou
+`matricule` (3 chiffres, praticiens du centre seulement) ; maladie =
+`code` ; soin = `<code catégorie>-<code soin>` (ex. `general-001`) car
+les codes de soin se répètent d'une catégorie à l'autre (46 doublons
+dans le référentiel) ; patient existant = `patient_number` (4 chiffres)
+ou numéro complet affiché (8 chiffres).
+
+`Treatment::latestOutcomePerDisease()` départage maintenant les lignes
+de suivi au même `created_at` par `id` décroissant : un import écrit tout
+un historique dans la même seconde, l'insertion la plus récente est le
+dernier état (l'import insère les séances par date croissante).
+
 ---
 
 ## 4. Scheduling — **implémenté** (2026-09-07, `feature/appointments-scheduling`)
@@ -1744,6 +1797,11 @@ centre, `F-AAAA-00001`), `currency`, `issued_on`, `total`, `paid_total`
 `invoice_id`, `label`, `quantity`, `unit_price`, `total`,
 `treatment_session_id` nullable (une séance est « facturée » dès qu'une
 ligne d'une facture non annulée la référence), `care_item_id` nullable.
+Depuis le 2026-12-10, **toutes** les lignes proposées pour une séance
+portent `treatment_session_id` : la ligne « Séance du … » **et** chaque
+produit donné pendant la séance. Une séance facturée par ses seuls
+produits n'est donc plus reproposée. À la création, le serveur refuse
+une séance d'un autre patient, ou déjà sur une facture non annulée.
 
 ### `billing_payments`
 `invoice_id`, `amount`, `method` (`cash`, `card`, `mobile_money`,

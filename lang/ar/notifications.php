@@ -39,4 +39,17 @@ return [
         'practitioner' => 'الممارس: :practitioner',
         'join' => 'الانضمام إلى الاستشارة',
     ],
+    'import_submitted' => [
+        'title' => 'استيراد بانتظار المصادقة',
+        'message' => 'أرسل :name الاستيراد «:file» (:center) للمصادقة.',
+        'action' => 'عرض الاستيراد',
+    ],
+    'import_approved' => [
+        'title' => 'تمت المصادقة على الاستيراد',
+        'message' => 'تمت المصادقة على استيرادك «:file» ودمجه.',
+    ],
+    'import_rejected' => [
+        'title' => 'رُفض الاستيراد',
+        'message' => 'رُفض استيرادك «:file». :reason',
+    ],
 ];

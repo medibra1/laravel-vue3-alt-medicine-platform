@@ -191,20 +191,23 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     }
 
     /**
-     * Modules this user can use on the given center: everything for
-     * super_admin/admin, otherwise the center's modules narrowed by the
-     * account-wide restriction and by the one set for that center.
+     * Modules this user can use on the given center: what the application
+     * has switched on, narrowed — except for super_admin/admin — by the
+     * center's modules, the account-wide restriction and the one set for
+     * that center.
      *
      * @return array<int, string>
      */
     public function enabledModules(?int $centerId): array
     {
+        $global = Modules::globallyEnabled();
+
         if ($this->isSuperAdmin() || $this->isAdmin()) {
-            return Modules::all();
+            return $global;
         }
 
         $center = $centerId !== null ? Center::query()->find($centerId) : null;
-        $modules = $center ? $center->enabledModules() : Modules::all();
+        $modules = array_values(array_intersect($global, $center ? $center->enabledModules() : Modules::all()));
         // Two optional restrictions, both only ever narrowing: the
         // account-wide one (set by an admin) and the one of this center
         // (set by its manager).

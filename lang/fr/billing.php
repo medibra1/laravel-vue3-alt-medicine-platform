@@ -13,6 +13,7 @@ return [
     'delete_payments_first' => 'Supprimez d\'abord les paiements de cette facture.',
     'session_on' => 'Séance du :date',
     'remote_session_on' => 'Séance à distance du :date',
+    'session_already_billed' => 'Une des séances est déjà sur une autre facture. Fermez et rouvrez la facture pour actualiser.',
     'session_in_person' => 'Séance en présentiel',
     'session_remote' => 'Séance à distance',
     'sessions' => 'Séances',

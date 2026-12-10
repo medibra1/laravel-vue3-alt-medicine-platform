@@ -5,6 +5,7 @@ namespace App\Domains\Patients\Http\Controllers\Admin;
 use App\Domains\Common\Models\EnumOption;
 use App\Domains\Core\Http\Concerns\ResolvesCenterOptions;
 use App\Domains\Core\Models\Center;
+use App\Domains\Core\Support\Modules;
 use App\Domains\Patients\Http\Requests\ConfirmPatientRequest;
 use App\Domains\Patients\Http\Requests\StorePatientDraftRequest;
 use App\Domains\Patients\Http\Requests\UpdatePatientDraftRequest;
@@ -20,7 +21,7 @@ use App\Domains\Patients\Models\ConsentTemplate;
 use App\Domains\Patients\Models\Disease;
 use App\Domains\Patients\Models\DiseaseCategory;
 use App\Domains\Patients\Models\Patient;
-use App\Domains\Patients\Services\PatientNumberGenerator;
+use App\Domains\Patients\Services\RegisterPatientAction;
 use App\Domains\Practitioners\Http\Concerns\ResolvesPractitionerOptions;
 use App\Domains\Scheduling\Http\Resources\AppointmentResource;
 use App\Http\Controllers\Controller;
@@ -110,6 +111,11 @@ class PatientController extends Controller
             ])->orderByDesc('started_at'),
         ]);
 
+        // Documents and consents are modules of their own: nothing is
+        // loaded when they are off.
+        $hasDocuments = $request->user()->hasModule(Modules::DOCUMENTS, getPermissionsTeamId());
+        $hasConsents = $request->user()->hasModule(Modules::CONSENTS, getPermissionsTeamId());
+
         return Inertia::render('Admin/Patients/Form', [
             'patient' => [...$patient->toArray(), 'derived_status' => $patient->derivedStatus()],
             'treatments' => TreatmentResource::collection($patient->treatments),
@@ -122,13 +128,13 @@ class PatientController extends Controller
                 'duration_minutes' => $patient->center?->setting('default_session_duration'),
                 'modality' => $patient->center?->setting('default_modality', 'in_person') ?? 'in_person',
             ],
-            'documents' => [
+            'documents' => $hasDocuments ? [
                 'identity' => $patient->getFirstMedia('identity')
                     ? new PatientDocumentResource($patient->getFirstMedia('identity'))
                     : null,
                 'medical' => PatientDocumentResource::collection($patient->getMedia('medical')),
                 'other' => PatientDocumentResource::collection($patient->getMedia('other')),
-            ],
+            ] : null,
             'diseases' => DiseaseResource::collection(
                 Disease::query()->where('active', true)->with('category')->orderBy('code')->get(),
             ),
@@ -139,12 +145,12 @@ class PatientController extends Controller
                 CareCategory::query()->where('active', true)->with('items')->orderBy('order')->get(),
             ),
             'measurementTypes' => $this->measurementTypeOptions(),
-            'consents' => ConsentResource::collection(
+            'consents' => $hasConsents ? ConsentResource::collection(
                 $patient->consents()->with('template', 'acceptedBy')->latest()->get(),
-            ),
-            'consentTemplates' => ConsentTemplateResource::collection(
+            ) : [],
+            'consentTemplates' => $hasConsents ? ConsentTemplateResource::collection(
                 ConsentTemplate::query()->where('is_active', true)->get(),
-            ),
+            ) : [],
             'nextAppointment' => optional(
                 $patient->nextAppointment()?->load('practitioner'),
                 fn ($appointment) => new AppointmentResource($appointment),
@@ -157,7 +163,7 @@ class PatientController extends Controller
      * successful first save must not create a duplicate Patient row
      * when the frontend's debounce retries.
      */
-    public function storeDraft(StorePatientDraftRequest $request, PatientNumberGenerator $numberGenerator): JsonResponse
+    public function storeDraft(StorePatientDraftRequest $request, RegisterPatientAction $registerPatient): JsonResponse
     {
         $existing = Patient::query()->where('client_uuid', $request->string('client_uuid'))->first();
 
@@ -168,14 +174,7 @@ class PatientController extends Controller
         }
 
         $center = Center::query()->findOrFail($request->centerId());
-
-        $patient = Patient::create([
-            ...$request->validated(),
-            'intake_center_id' => $center->id,
-            'patient_number' => $numberGenerator->next($center),
-            'created_by' => $request->user()->id,
-        ]);
-        $patient->setStatus('draft');
+        $patient = $registerPatient($center, $request->validated(), $request->user());
 
         return response()->json(['id' => $patient->id, 'client_uuid' => $patient->client_uuid], 201);
     }

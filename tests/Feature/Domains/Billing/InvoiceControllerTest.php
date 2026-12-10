@@ -147,7 +147,9 @@ test('unbilled sessions are suggested with the center prices, then disappear onc
         ->and($billable[0]['lines'])->toHaveCount(2)
         ->and($billable[0]['lines'][0]['unit_price'])->toEqual(25)
         ->and($billable[0]['lines'][0]['treatment_session_id'])->toBe($session->id)
-        ->and($billable[0]['lines'][1]['unit_price'])->toEqual(12);
+        ->and($billable[0]['lines'][1]['unit_price'])->toEqual(12)
+        // The product line travels with its session.
+        ->and($billable[0]['lines'][1]['treatment_session_id'])->toBe($session->id);
 
     $this->actingAs($manager)->postJson(route('admin.patients.invoices.store', $patient), invoicePayload(['lines' => $billable[0]['lines']]))
         ->assertCreated();
@@ -155,6 +157,58 @@ test('unbilled sessions are suggested with the center prices, then disappear onc
     $this->actingAs($manager)->getJson(route('admin.patients.invoices.index', $patient))
         ->assertJsonCount(0, 'billable_sessions')
         ->assertJsonCount(1, 'invoices');
+});
+
+test('a session billed through its products alone is not suggested again', function () {
+    $center = Center::factory()->create(['settings' => ['session_price_in_person' => 40]]);
+    $manager = actingAsManagerOf($center);
+    $patient = billablePatient($center);
+    $treatment = Treatment::factory()->for($center, 'center')->create(['patient_id' => $patient->id]);
+    $session = TreatmentSession::factory()->create(['treatment_id' => $treatment->id, 'modality' => 'in_person']);
+    $item = CareItem::factory()->create();
+    $session->careItems()->sync([$item->id]);
+    $center->careItemPrices()->create(['care_item_id' => $item->id, 'price' => 12]);
+
+    $lines = $this->actingAs($manager)->getJson(route('admin.patients.invoices.index', $patient))->json('billable_sessions.0.lines');
+
+    // The session line removed, only the product kept.
+    $this->actingAs($manager)->postJson(route('admin.patients.invoices.store', $patient), invoicePayload(['lines' => [$lines[1]]]))
+        ->assertCreated();
+
+    $this->actingAs($manager)->getJson(route('admin.patients.invoices.index', $patient))
+        ->assertJsonCount(0, 'billable_sessions');
+});
+
+test('a session already on an invoice cannot be billed again, until that invoice is cancelled', function () {
+    $center = Center::factory()->create(['settings' => ['session_price_in_person' => 40]]);
+    $manager = actingAsManagerOf($center);
+    $patient = billablePatient($center);
+    $treatment = Treatment::factory()->for($center, 'center')->create(['patient_id' => $patient->id]);
+    $session = TreatmentSession::factory()->create(['treatment_id' => $treatment->id]);
+    $payload = invoicePayload(['lines' => [['label' => 'Séance', 'quantity' => 1, 'unit_price' => 40, 'treatment_session_id' => $session->id]]]);
+
+    $first = $this->actingAs($manager)->postJson(route('admin.patients.invoices.store', $patient), $payload)->assertCreated();
+
+    // A second tab still showing the session.
+    $this->actingAs($manager)->postJson(route('admin.patients.invoices.store', $patient), $payload)
+        ->assertUnprocessable()->assertJsonValidationErrors('lines');
+
+    Invoice::query()->findOrFail($first->json('id'))->update(['cancelled_at' => now()]);
+
+    $this->actingAs($manager)->postJson(route('admin.patients.invoices.store', $patient), $payload)->assertCreated();
+});
+
+test('a session of another patient cannot be put on an invoice', function () {
+    $center = Center::factory()->create();
+    $manager = actingAsManagerOf($center);
+    $patient = billablePatient($center);
+    $other = billablePatient($center);
+    $treatment = Treatment::factory()->for($center, 'center')->create(['patient_id' => $other->id]);
+    $session = TreatmentSession::factory()->create(['treatment_id' => $treatment->id]);
+
+    $this->actingAs($manager)->postJson(route('admin.patients.invoices.store', $patient), invoicePayload([
+        'lines' => [['label' => 'Séance', 'quantity' => 1, 'unit_price' => 40, 'treatment_session_id' => $session->id]],
+    ]))->assertUnprocessable()->assertJsonValidationErrors('lines.0.treatment_session_id');
 });
 
 test('the billing list is scoped to the manager center and filterable by status', function () {
